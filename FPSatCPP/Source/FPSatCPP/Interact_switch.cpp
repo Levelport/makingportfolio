@@ -55,6 +55,17 @@ void AInteract_switch::Tick(float DeltaTime)
 
 }
 
+void AInteract_switch::OnSwitchCommand_Implementation(AActor* Source, EFloorSwitchMode Mode, bool bPressed)
+{
+	if (Mode != EFloorSwitchMode::WhilePressed)
+	{
+		return;
+	}
+
+	lit = bPressed;
+	UpdateButton();
+}
+
 void AInteract_switch::OnInteractRushE_Implementation(AActor* Interactor, bool bPressed)
 {
 	if (bTimedOn)

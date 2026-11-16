@@ -14,7 +14,7 @@ class UStaticMeshComponent;
 class UMaterialInstanceDynamic;
 
 UCLASS()
-class FPSATCPP_API AInteract_switch : public AActor, public IInteractRushEInterface
+class FPSATCPP_API AInteract_switch : public AActor, public IInteractRushEInterface, public ISwitchInterface
 {
 	GENERATED_BODY()
 	
@@ -70,6 +70,8 @@ public:
 	virtual void Tick(float DeltaTime) override;
 
 	virtual void OnInteractRushE_Implementation(AActor* Interactor, bool bPressed) override;
+
+	virtual void OnSwitchCommand_Implementation(AActor* Source, EFloorSwitchMode Mode, bool bPressed) override;
 
 	virtual void OnConstruction(const FTransform& Transform) override;
 
