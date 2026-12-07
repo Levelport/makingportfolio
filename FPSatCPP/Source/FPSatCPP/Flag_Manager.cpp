@@ -67,13 +67,33 @@ void AFlag_Manager::Appllyflag(FName FlagId, AActor* Source, EFloorSwitchMode Mo
 	const bool bWasOn = Record.State.IsOn();
 	Record.State.Apply(Source,Mode, bPressed);
 	const bool bNowOn = Record.State.IsOn();
+	const bool bExplicitOff = Mode == EFloorSwitchMode::TurnOff;
 
-	if (bWasOn == bNowOn)
+	if (bWasOn == bNowOn && !bExplicitOff)
 	{
 		return;
 	}
 
+	if (bNotifying)
+	{
+		bNotifyAgain = true;
+		PendingFlagId = FlagId;
+		return;
+	}
+
+	bNotifying = true;
 	NotifySlots(FlagId, bNowOn);
+	bNotifying = false;
+
+	if (bNotifyAgain)
+	{
+		bNotifyAgain = false;
+		const FName AgainId = PendingFlagId;
+		const bool bAgainOn = IsFlagOn(AgainId);
+		bNotifying = true;
+		NotifySlots(AgainId, bAgainOn);
+		bNotifying = false;
+	}
 }
 
 

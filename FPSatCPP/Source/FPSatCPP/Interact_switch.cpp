@@ -68,6 +68,24 @@ void AInteract_switch::OnSwitchCommand_Implementation(AActor* Source, EFloorSwit
 
 void AInteract_switch::OnInteractRushE_Implementation(AActor* Interactor, bool bPressed)
 {
+	if (PressMode == EFloorSwitchMode::TurnOff)
+	{
+		if (!bPressed)
+		{
+			return;
+		}
+
+		if (UWorld* World = GetWorld())
+		{
+			World->GetTimerManager().ClearTimer(OnTimerHandle);
+		}
+
+		lit = false;
+		UpdateButton();
+		SendCommand(true);
+		return;
+	}
+
 	if (bTimedOn)
 	{
 		if (bPressed)

@@ -40,21 +40,83 @@ void AFlag_cheker::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 }
 
+void AFlag_cheker::ReceiveOn(AActor* Source)
+{
+	if (FlagManager)
+	{
+		FlagManager->Appllyflag(FlagId, Source ? Source : this, EFloorSwitchMode::StayOn, true);
+	}
+}
+
+void AFlag_cheker::ReceiveOff(AActor* Source)
+{
+	const bool bGuardOff = !bPushingOff;
+	if (bGuardOff)
+	{
+		bPushingOff = true;
+	}
+
+	if (FlagManager)
+	{
+		FlagManager->Appllyflag(FlagId, Source ? Source : this, EFloorSwitchMode::TurnOff, true);
+	}
+
+	if (bGuardOff)
+	{
+		PushOffSignals();
+		bPushingOff = false;
+	}
+}
+
 void AFlag_cheker::OnSwitchCommand_Implementation(AActor* Source, EFloorSwitchMode Mode, bool bPressed)
 {
+	if (Mode == EFloorSwitchMode::TurnOff)
+	{
+		ReceiveOff(Source);
+		return;
+	}
+
+	if (Mode == EFloorSwitchMode::StayOn && bPressed)
+	{
+		ReceiveOn(Source);
+		return;
+	}
+
 	if (FlagManager)
 	{
 		FlagManager->Appllyflag(FlagId, Source, Mode, bPressed);
 	}
 }
 
+void AFlag_cheker::PushOffSignals()
+{
+	for (const FFlagTargetSlot& Slot : TargetActors)
+	{
+		AActor* TargetActor = Slot.Target;
+		if (!IsValid(TargetActor) || TargetActor == this)
+		{
+			continue;
+		}
+
+		if (TargetActor->GetClass()->ImplementsInterface(USwitchInterface::StaticClass()))
+		{
+			ISwitchInterface::Execute_OnSwitchCommand(TargetActor, this, EFloorSwitchMode::TurnOff, true);
+		}
+	}
+}
+
 void AFlag_cheker::OnFlagChanged(bool bOn)
 {
-	for (AActor* TargetActor : TargetActors)
+	for (const FFlagTargetSlot& Slot : TargetActors)
 	{
+		AActor* TargetActor = Slot.Target;
 		if (IsValid(TargetActor) && TargetActor->GetClass()->ImplementsInterface(USwitchInterface::StaticClass()))
 		{
 			ISwitchInterface::Execute_OnSwitchCommand(TargetActor, this, EFloorSwitchMode::WhilePressed, bOn);
+			if (!bOn && Slot.bSendOffSignal)
+			{
+				ISwitchInterface::Execute_OnSwitchCommand(TargetActor, this, EFloorSwitchMode::TurnOff, true);
+			}
 		}
 	}
 }

@@ -10,6 +10,18 @@
 
 class AFlag_Manager;
 
+USTRUCT(BlueprintType)
+struct FFlagTargetSlot
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(MustImplement="/Script/FPSatCPP.SwitchInterface"))
+	TObjectPtr<AActor> Target;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(DisplayName="SendOff"))
+	bool bSendOffSignal = false;
+};
+
 UCLASS()
 class FPSATCPP_API AFlag_cheker : public AActor, public ISwitchInterface
 {
@@ -21,7 +33,15 @@ public:
 
 	virtual void OnSwitchCommand_Implementation(AActor* Source, EFloorSwitchMode Mode, bool bPressed) override;
 
+	UFUNCTION(BlueprintCallable, Category = "FlagChecker")
+	void ReceiveOn(AActor* Source);
+
+	UFUNCTION(BlueprintCallable, Category = "FlagChecker")
+	void ReceiveOff(AActor* Source);
+
 	void OnFlagChanged(bool bOn);
+
+	void PushOffSignals();
 	
 	FName GetFlagId() const { return FlagId; }
 
@@ -38,8 +58,10 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FlagChecker")
 	TObjectPtr<AFlag_Manager> FlagManager;
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FlagChecker",meta=(MustImplement="/Script/FPSatCPP.SwitchInterface"))
-	TArray<TObjectPtr<AActor>> TargetActors;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "FlagChecker")
+	TArray<FFlagTargetSlot> TargetActors;
+
+	bool bPushingOff = false;
 
 public:	
 	// Called every frame

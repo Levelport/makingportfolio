@@ -46,6 +46,10 @@ private:
 
 	TMap<FName, FFlagRecord> FlagRecords;
 
+	bool bNotifying = false;
+	bool bNotifyAgain = false;
+	FName PendingFlagId;
+
 	void NotifySlots(FName FlagId, bool bOn);
 
 };

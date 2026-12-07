@@ -10,10 +10,10 @@
 UENUM(BlueprintType)
 enum class EFloorSwitchMode : uint8
 {
-	WhilePressed UMETA(DisplayName="押している間"),
-	Toggle UMETA(DisplayName="押すたびに切り替え"),
-	StayOn UMETA(DisplayName="ずっとオン"),
-	TurnOff UMETA(DisplayName="ずっとオフ")
+	WhilePressed UMETA(DisplayName="WhilePressed"),
+	Toggle UMETA(DisplayName="ToggleWhenPressed"),
+	StayOn UMETA(DisplayName="AlwaysOn"),
+	TurnOff UMETA(DisplayName="AlwaysOff")
 };
 
 // This class does not need to be modified.
@@ -39,7 +39,31 @@ public:
 struct FSwitchDriveState
 {
 	TSet<TWeakObjectPtr<AActor>> HeldSwitches;
+	TSet<TWeakObjectPtr<AActor>> Suppressed;
 	bool bLatched = false;
+
+	bool IsSuppressed(AActor* Source) const
+	{
+		for (const TWeakObjectPtr<AActor>& Item : Suppressed)
+		{
+			if (Item.Get() == Source)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	void ReleaseSuppressed(AActor* Source)
+	{
+		for (auto It = Suppressed.CreateIterator(); It; ++It)
+		{
+			if (It->Get() == Source)
+			{
+				It.RemoveCurrent();
+			}
+		}
+	}
 
 	bool IsOn()
 	{
@@ -60,10 +84,15 @@ struct FSwitchDriveState
 		{
 			if (bPressed && IsValid(Source))
 			{
+				if (IsSuppressed(Source))
+				{
+					return IsOn();
+				}
 				HeldSwitches.Add(TWeakObjectPtr<AActor>(Source));
 			}
 			else
 			{
+				ReleaseSuppressed(Source);
 				HeldSwitches.Remove(TWeakObjectPtr<AActor>(Source));
 			}
 		}
@@ -73,12 +102,21 @@ struct FSwitchDriveState
 		}
 		else if (bPressed && Mode == EFloorSwitchMode::StayOn)
 		{
+			Suppressed.Reset();
 			bLatched = true;
 		}
 		else if (Mode == EFloorSwitchMode::TurnOff)
 		{
+			for (const TWeakObjectPtr<AActor>& Held : HeldSwitches)
+			{
+				if (Held.IsValid())
+				{
+					Suppressed.Add(Held);
+				}
+			}
 			bLatched = false;
 			HeldSwitches.Reset();
+			return false;
 		}
 
 		return IsOn();
